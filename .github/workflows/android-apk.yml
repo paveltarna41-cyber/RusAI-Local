@@ -50,6 +50,38 @@ jobs:
           sed -i '/mp\.use_mmap = true;/d' app/src/main/cpp/rusai_jni.cpp
 
   
+      - name: Add RusAI app icon
+        run: |
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/rusai_icon.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#101B30"
+                  android:pathData="M0,0H108V108H0Z"/>
+              <path
+                  android:strokeColor="#38BDF8"
+                  android:strokeWidth="3"
+                  android:pathData="M22,32L54,15L86,32L70,52L38,52Z M54,15L38,52M54,15L70,52"/>
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M26,64H46V79H32V94H26Z M32,70V73H40V70Z M56,64H62V84L76,64H82V94H76V74L62,94H56Z"/>
+          </vector>
+          EOF
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p = 'app/src/main/AndroidManifest.xml'
+          ns = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', ns)
+          tree = ET.parse(p)
+          app = tree.getroot().find('application')
+          app.set('{'+ns+'}icon', '@drawable/rusai_icon')
+          app.set('{'+ns+'}roundIcon', '@drawable/rusai_icon')
+          tree.write(p, encoding='utf-8', xml_declaration=True)
+          PY
 
       - name: Build debug APK
         run: gradle --no-daemon --build-cache :app:assembleDebug
