@@ -1,0 +1,56 @@
+name: Build RusAI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: |
+          unzip -o RusAI_Galaxy_A12_BuildReady_Source.zip -d /tmp/rusai
+          PROJECT=$(find /tmp/rusai -name settings.gradle -print -quit)
+          test -n "$PROJECT"
+          cp -a "$(dirname "$PROJECT")/." .
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK build components
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'cmake;3.22.1' 'ndk;27.2.12479018'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+          cache-read-only: false
+
+      - name: Fetch llama.cpp native engine
+        run: bash prepare_sources.sh
+
+      - name: Build debug APK
+        run: gradle --no-daemon --build-cache :app:assembleDebug
+
+      - name: Check generated APK exists
+        run: test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RusAI-Local-Galaxy-A12-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
