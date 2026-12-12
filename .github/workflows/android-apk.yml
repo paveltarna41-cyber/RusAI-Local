@@ -45,6 +45,12 @@ jobs:
       - name: Fetch llama.cpp native engine
         run: bash prepare_sources.sh
 
+      - name: Fix llama.cpp compatibility
+        run: |
+          sed -i '/mp\.use_mmap = true;/d' app/src/main/cpp/rusai_jni.cpp
+
+  
+
       - name: Build debug APK
         run: gradle --no-daemon --build-cache :app:assembleDebug
 
